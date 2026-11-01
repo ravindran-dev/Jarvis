@@ -123,12 +123,32 @@ cd Jarvis
 # Build in release mode
 cargo build --release
 
-# The binary will be at target/release/Jarvis
-./target/release/Jarvis
+# Launch the dashboard
+./target/release/jarvis monitor
+
+# Or run the client directly during development
+cargo run -- monitor
 
 # Optional: Install to system
-cargo install --path .
+cargo install --path jarvis
 ```
+
+For a Zsh shortcut that works from any directory, add this to `~/.zshrc`
+(replace the path with your checkout location):
+
+```zsh
+alias jarvis='bash /home/ravi/Jarvis/launch.sh'
+```
+
+Open a new terminal after updating the alias. `jarvis` opens the dashboard;
+`jarvis commands` lists commands. The workspace defaults to the client, so
+`cargo run` does not confuse it with `jarvis-daemon`. To build both binaries
+for system installation, use `cargo build --workspace --release`.
+
+The shortcut runs the compiled client directly. After editing Rust sources,
+run `jarvis --rebuild` to rebuild and launch, or `jarvis --rebuild commands`
+to rebuild and list commands. Build warnings are saved in
+`target/jarvis-build.log`; build failures are printed and stop the launch.
 
 ### Dependencies
 

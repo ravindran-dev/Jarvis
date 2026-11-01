@@ -5,6 +5,7 @@ members = [
     "jarvis-daemon"
 ]
 resolver = "2"
+default-members = ["jarvis"]
 
 [profile.release]
 opt-level = 3

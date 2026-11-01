@@ -9,89 +9,129 @@ use ratatui::{
     Frame,
 };
 
-use crate::app::{App, Screen};
+use crate::app::App;
 use crate::utils::format;
 
 pub fn render_top_header(f: &mut Frame, app: &mut App, area: Rect) {
-    let os_name = sysinfo::System::name().unwrap_or_else(|| "Ubuntu".to_string());
+    let host = sysinfo::System::host_name().unwrap_or_else(|| "localhost".into());
+    let os = sysinfo::System::name().unwrap_or_else(|| "Linux".into());
     let time = chrono::Local::now().format("%H:%M").to_string();
-    let user = std::env::var("USER").unwrap_or_else(|_| "user".to_string());
-    let host = sysinfo::System::host_name().unwrap_or_else(|| "host".to_string());
-    let cwd = std::env::current_dir()
-        .unwrap_or_default()
-        .display()
-        .to_string();
-    // Simplify cwd to ~ if it's home
-    let home = std::env::var("HOME").unwrap_or_default();
-    let display_cwd = if cwd.starts_with(&home) {
-        cwd.replacen(&home, "~", 1)
-    } else {
-        cwd
-    };
+    let columns = Layout::default()
+        .direction(Direction::Horizontal)
+        .constraints([Constraint::Min(0), Constraint::Length(7)])
+        .split(area);
+    f.render_widget(
+        Paragraph::new(vec![
+            Line::from(vec![
+                Span::styled(
+                    "JARVIS",
+                    Style::default()
+                        .fg(app.theme.primary)
+                        .add_modifier(Modifier::BOLD),
+                ),
+                Span::styled("  /  SYSTEM CONTROL", Style::default().fg(app.theme.text)),
+            ]),
+            Line::from(Span::styled(
+                format!("{}  ·  {}", host, os),
+                Style::default().fg(app.theme.secondary),
+            )),
+        ]),
+        columns[0],
+    );
+    f.render_widget(
+        Paragraph::new(time)
+            .alignment(Alignment::Right)
+            .style(Style::default().fg(app.theme.primary)),
+        columns[1],
+    );
+}
 
-    let git_branch = if let Ok(head) = std::fs::read_to_string(".git/HEAD") {
-        if let Some(branch) = head.trim().strip_prefix("ref: refs/heads/") {
-            format!("  {} ", branch)
-        } else {
-            "  detached ".to_string()
-        }
-    } else {
-        "  ~ ".to_string() // mock shows ~ for git if none
-    };
-
-    let spans = vec![
-        Span::styled(
-            format!("  {} ", os_name),
-            Style::default().fg(Color::Rgb(255, 140, 0)),
-        ),
-        Span::raw(" | "),
-        Span::styled(format!("  {} ", time), Style::default().fg(Color::Cyan)),
-        Span::raw(" | "),
-        Span::styled(
-            format!("  {}@{} ", user, host),
-            Style::default().fg(Color::Green),
-        ),
-        Span::raw(" | "),
-        Span::styled(
-            format!("  {} ", display_cwd),
-            Style::default().fg(Color::Yellow),
-        ),
-        Span::raw(" | "),
-        Span::styled(git_branch, Style::default().fg(Color::Magenta)),
-        Span::raw(" | "),
-        Span::styled(
-            "   100% ".to_string(), // Fake battery for aesthetics as requested in mock
-            Style::default().fg(Color::Green),
-        ),
+pub fn render_navigation(f: &mut Frame, app: &App, area: Rect) {
+    use crate::app::Screen;
+    let screens = [
+        Screen::Overview,
+        Screen::Cpu,
+        Screen::Memory,
+        Screen::Storage,
+        Screen::Processes,
+        Screen::Network,
+        Screen::Services,
+        Screen::Users,
+        Screen::Settings,
     ];
-
-    let paragraph = Paragraph::new(Line::from(spans))
-        .alignment(Alignment::Center) // Center aligned in the new mock
-        .style(Style::default().bg(app.theme.background));
-
-    f.render_widget(paragraph, area);
+    let labels = [
+        "Overview",
+        "CPU",
+        "Memory",
+        "Storage",
+        "Processes",
+        "Network",
+        "Services",
+        "Users",
+        "Settings",
+    ];
+    let index = screens
+        .iter()
+        .position(|s| *s == app.current_screen)
+        .unwrap_or(0);
+    if area.width < 100 {
+        f.render_widget(
+            Paragraph::new(Line::from(vec![
+                Span::styled(
+                    format!(" {} ", labels[index]),
+                    Style::default()
+                        .fg(app.theme.background)
+                        .bg(app.theme.primary)
+                        .add_modifier(Modifier::BOLD),
+                ),
+                Span::styled(
+                    format!(
+                        "  {}/{}  ·  Tab / Shift+Tab to switch",
+                        index + 1,
+                        labels.len()
+                    ),
+                    Style::default().fg(app.theme.secondary),
+                ),
+            ])),
+            area,
+        );
+    } else {
+        f.render_widget(
+            ratatui::widgets::Tabs::new(labels.to_vec())
+                .select(index)
+                .divider(" ")
+                .style(Style::default().fg(app.theme.secondary))
+                .highlight_style(
+                    Style::default()
+                        .fg(app.theme.background)
+                        .bg(app.theme.primary)
+                        .add_modifier(Modifier::BOLD),
+                ),
+            area,
+        );
+    }
 }
 
 pub fn render_status_bar(f: &mut Frame, app: &mut App, area: Rect) {
-    let spans = vec![
-        Span::styled(
-            " ⓘ JARVIS Terminal Portal ",
-            Style::default().fg(Color::Cyan),
-        ),
-        Span::raw("        |        "),
-        Span::styled(" v1.0.0 ", Style::default().fg(Color::Cyan)),
-        Span::raw("        |        "),
-        Span::styled(
-            " 󰚩 Built for Developers ",
-            Style::default().fg(Color::DarkGray),
-        ),
-    ];
-
-    let paragraph = Paragraph::new(Line::from(spans))
-        .alignment(Alignment::Center)
-        .style(Style::default().bg(app.theme.background));
-
-    f.render_widget(paragraph, area);
+    let hints = if app.input_mode {
+        " Esc cancel  ·  Enter apply "
+    } else {
+        match app.current_screen {
+            crate::app::Screen::Processes => " Tab views  / search  s sort  k kill  q quit ",
+            crate::app::Screen::Storage => " Tab views  ? search  r refresh  Enter open  q quit ",
+            crate::app::Screen::Services => {
+                " Tab views  / search  s start/stop  r restart  q quit "
+            }
+            crate::app::Screen::Settings => {
+                " Tab views  Up/Down select  Left/Right change  q quit "
+            }
+            _ => " Tab views  Shift+Tab back  r refresh  t theme  q quit ",
+        }
+    };
+    f.render_widget(
+        Paragraph::new(hints).style(Style::default().fg(app.theme.secondary)),
+        area,
+    );
 }
 
 /// Create storage status widget

@@ -19,15 +19,15 @@ impl Theme {
     /// Create a default dark theme (cyan)
     pub fn dark() -> Self {
         Self {
-            name: "Dark (Cyan)".to_string(),
-            primary: Color::Cyan,
-            secondary: Color::DarkGray,
-            accent: Color::Yellow,
+            name: "Midnight".to_string(),
+            primary: Color::Rgb(94, 234, 212),
+            secondary: Color::Rgb(131, 148, 171),
+            accent: Color::Rgb(147, 167, 255),
             success: Color::Green,
             warning: Color::Yellow,
             danger: Color::Red,
-            background: Color::Black,
-            text: Color::White,
+            background: Color::Rgb(15, 23, 35),
+            text: Color::Rgb(224, 232, 244),
         }
     }
 

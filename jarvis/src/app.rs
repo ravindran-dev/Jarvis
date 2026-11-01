@@ -89,7 +89,7 @@ impl Screen {
             Screen::Processes => Screen::Network,
             Screen::Network => Screen::Services,
             Screen::Services => Screen::Users,
-            Screen::Users => Screen::Commands,
+            Screen::Users => Screen::Settings,
             Screen::Commands => Screen::Events,
             Screen::Events => Screen::Settings,
             Screen::Settings => Screen::Overview,
@@ -110,7 +110,7 @@ impl Screen {
             Screen::Users => Screen::Services,
             Screen::Commands => Screen::Users,
             Screen::Events => Screen::Commands,
-            Screen::Settings => Screen::Events,
+            Screen::Settings => Screen::Users,
             Screen::Help => Screen::Overview,
         }
     }
@@ -556,8 +556,13 @@ impl App {
         }
 
         match key.code {
-            KeyCode::Tab | KeyCode::BackTab => {
-                // Disable screen cycling for integrated terminal mode
+            KeyCode::Tab => {
+                self.current_screen = self.current_screen.next();
+                self.reset_selection();
+            }
+            KeyCode::BackTab => {
+                self.current_screen = self.current_screen.previous();
+                self.reset_selection();
             }
 
             KeyCode::Char('h') | KeyCode::Left | KeyCode::Char('l') | KeyCode::Right => {

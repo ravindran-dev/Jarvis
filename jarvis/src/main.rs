@@ -6,7 +6,6 @@ use crossterm::{
 use log::error;
 use ratatui::{backend::CrosstermBackend, Terminal};
 use std::env;
-use std::fs;
 use std::io;
 use std::process::Command;
 use std::sync::Arc;

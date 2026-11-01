@@ -1,5 +1,3 @@
-use std::process::Command;
-
 #[derive(Debug, Clone)]
 pub struct UserInfo {
     pub username: String,
