@@ -12,6 +12,17 @@
 
 Jarvis is a gorgeous terminal-based system monitoring and management tool for Linux that provides real-time system metrics, storage analysis, and an intelligent command discovery assistant. Built with Linux power users in mind, it delivers beautiful visualizations and runs smoothly even on resource-constrained systems.
 
+### LocalMind JARVIS integration
+
+This repository supplies the native Rust system dashboard. Conversational AI,
+model selection, streaming, and agent workflows are owned by the LocalMind
+backend so the dashboard and desktop application share one session and one
+local-only Ollama gateway. With LocalMind installed, `jarvis` (without
+arguments) opens the shared assistant; `jarvis assistant <request>` forwards a
+request without shell evaluation. `jarvis monitor` continues to open the Rust
+hardware dashboard. Set `LOCALMIND_JARVIS_BIN` if the `@jarvis` launcher is in a
+non-standard location.
+
 ### Key Features
 
 - **Real-time System Metrics**

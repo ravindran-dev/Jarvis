@@ -70,6 +70,27 @@ fn run_tui(
     Ok(())
 }
 
+/// Hand the conversational assistant to LocalMind's shared local runtime.
+/// Keep the Rust system dashboard and the Python/LangGraph assistant as one
+/// product surface without introducing a second model gateway in this crate.
+fn run_localmind_assistant(args: &[String]) -> Result<()> {
+    let executable = env::var_os("LOCALMIND_JARVIS_BIN").unwrap_or_else(|| "@jarvis".into());
+    let status = Command::new(&executable).args(args).status().map_err(|error| {
+        if error.kind() == std::io::ErrorKind::NotFound {
+            anyhow::anyhow!(
+                "LocalMind JARVIS launcher '{}' was not found. Install LocalMind with install.sh, or set LOCALMIND_JARVIS_BIN to its @jarvis executable.",
+                executable.to_string_lossy()
+            )
+        } else {
+            anyhow::anyhow!("Could not start LocalMind JARVIS: {error}")
+        }
+    })?;
+    if !status.success() {
+        std::process::exit(status.code().unwrap_or(1));
+    }
+    Ok(())
+}
+
 struct CliInteraction;
 
 impl crate::shell::UserInteraction for CliInteraction {
@@ -93,9 +114,7 @@ fn main() -> Result<()> {
     let args: Vec<String> = env::args().collect();
 
     if args.len() == 1 {
-        println!("JARVIS TERMINAL PORTAL");
-        println!("Type 'jarvis commands' to see available modules.");
-        return Ok(());
+        return run_localmind_assistant(&[]);
     }
 
     let mut session_context = crate::shell::SessionContext::default();
@@ -112,6 +131,10 @@ fn main() -> Result<()> {
     let engine = crate::shell::ExecutionEngine::new(registry_arc.clone(), event_bus.clone());
 
     let cmd = args[1].as_str();
+
+    if matches!(cmd, "assistant" | "chat" | "@jarvis") {
+        return run_localmind_assistant(&args[2..]);
+    }
 
     if cmd == "commands" {
         println!("JARVIS TERMINAL PORTAL - Available Commands");
